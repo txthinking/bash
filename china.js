@@ -419,7 +419,7 @@ modules = append(modules, {
                         s = ss[i] + "." + s
                     }
                     if l[s] {
-                        return { ipaddressfrombypassdns: "A", bypass: true }
+                        return { ipaddressfrombypassdns: "AorAAAA", bypass: true }
                     }
                 }
             }
