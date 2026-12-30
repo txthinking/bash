@@ -16,10 +16,11 @@ program
     .option('--global <string>', '弥补 A 和 B 方案的不足，手动调整某个域名为国际域名。[独立使用]', '')
     .option('--delete <string>', '移除某个域名. 如果想删除所有, 直接删除 rm -rf ~/.china.db。[独立使用]', '')
     .option('--modulea', '生成 module, 让中国域名走 bypass DNS 来解析出 A 记录，然后直接 bypass。[独立使用]', false)
+    .option('--module', '生成 module, 让中国域名走 bypass DNS 来解析出 AorAAAA 记录，然后直接 bypass。[独立使用]', false)
 program.parse();
 const options = program.opts();
 
-if (!options.china && !options.global && !options.delete && !options.all && !options.query && !options.modulea && (!options.source || !options.how)) {
+if (!options.china && !options.global && !options.delete && !options.all && !options.query && !options.modulea && !options.module && (!options.source || !options.how)) {
     program.help()
 }
 
@@ -314,6 +315,8 @@ create table cn(
     db.query('insert into cn(domain, iscn) values(?, ?)').run("zhipin.com", 1)
     db.query('insert into cn(domain, iscn) values(?, ?)').run("zhuanzfx.com", 1)
     db.query('insert into cn(domain, iscn) values(?, ?)').run("zijieapi.com", 1)
+    db.query('insert into cn(domain, iscn) values(?, ?)').run("ip138.com", 1)
+    db.query('insert into cn(domain, iscn) values(?, ?)').run("ipchaxun.net", 1)
 }
 
 if (options.all) {
@@ -429,6 +432,36 @@ modules = append(modules, {
         }
     }
 })
+`
+    console.log(s)
+    process.exit()
+}
+
+if (options.module) {
+    var r = db.query('select * from cn where iscn=1').all();
+    var s = `
+// https://www.txthinking.com/talks/articles/china-list.article
+
+function brook(hook) {
+    const china_domains_more = new Set([
+${r.map(v => '        "' + v.domain + '",').join('\n')}
+    ])
+    hook.address(o => {
+        if (o.domainaddress) {
+            var r = helper.splithostport(o.domainaddress)
+            if (helper.indomainset(r.host, china_domains_more)) {
+                return { ipaddressfrombypassdns: "AorAAAA", bypass: true }
+            }
+        }
+        // 一些直接请求 ip 的；或 fake dns 逃匿的，比如 dns 缓存，DOH等
+        if (o.ipaddress) {
+            var s = helper.country(r.host)
+            if (s == "CN") {
+                return { bypass: true }
+            }
+        }
+    });
+}
 `
     console.log(s)
     process.exit()
